@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sticker Hack</title>
+<meta name="theme-color" content="#1B1025">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-512.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0B0F; --surface:#16161D; --surface-2:#1F1F29; --line:#2E2E3A;
+    --pink:#FF3E9A; --pink-dark:#4A1528; --yellow:#FFC93C; --yellow-dark:#412402;
+    --text:#F5F0FA; --text-dim:#9C9CAE; --white:#FFFFFF;
+  }
+  [data-theme="light"]{
+    --bg:#FBF6FF; --surface:#FFFFFF; --surface-2:#F1E9FA; --line:#E3D6F2;
+    --text:#1B1025; --text-dim:#5F5570;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--text); font-family:'Manrope',sans-serif; min-height:100vh; -webkit-tap-highlight-color:transparent;}
+  h1,h2,h3,.brand,button{font-family:'Baloo 2',sans-serif;}
+  button{cursor:pointer; font-weight:700;}
+
+  #splash{position:fixed; inset:0; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; z-index:50; transition:opacity .4s;}
+  #splash img{width:150px; height:150px;}
+  #splash .brand{font-size:28px; color:var(--white); letter-spacing:.5px;}
+  #splash .sub{color:var(--pink); font-size:13px;}
+
+  #app{max-width:420px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; padding-bottom:70px;}
+  header{display:flex; align-items:center; justify-content:space-between; padding:16px 18px 8px;}
+  header .brand-group{display:flex; align-items:center; gap:8px;}
+  header .brand-group img{width:28px; height:28px;}
+  header .brand{font-size:18px; color:var(--white);}
+  main{padding:0 16px 16px; flex:1;}
+  .screen{display:none;}
+  .screen.active{display:block;}
+
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px;}
+  .canvas-wrap{background:var(--surface-2); border:2px dashed var(--line); border-radius:16px; aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative;}
+  canvas{max-width:100%; max-height:100%;}
+  .empty-hint{color:var(--text-dim); font-size:13px; text-align:center; padding:20px;}
+
+  .toolrow{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;}
+  .toolbtn{background:var(--surface-2); border:1px solid var(--line); color:var(--text); border-radius:12px; padding:8px 12px; font-size:13px; display:flex; align-items:center; gap:6px;}
+  .toolbtn.primary{background:var(--pink); color:var(--white); border-color:var(--pink);}
+  .toolbtn.gold{background:var(--yellow); color:var(--yellow-dark); border-color:var(--yellow);}
+  input[type=file]{display:none;}
+  label.filebtn{display:inline-block;}
+
+  .fx-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px;}
+  .fx-grid button{background:var(--surface-2); border:1px solid var(--line); color:var(--text); border-radius:14px; padding:14px 4px; font-size:12px;}
+  .fx-grid button.active{background:var(--pink); color:var(--white); border-color:var(--pink);}
+
+  .text-tools{margin-top:12px; display:flex; gap:8px; align-items:center;}
+  .text-tools input[type=text]{flex:1; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:8px 10px; color:var(--text); font-family:'Manrope';}
+
+  .pack-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:12px;}
+  .pack-grid img{width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:10px; border:1px solid var(--line);}
+  .pack-empty{color:var(--text-dim); font-size:13px; padding:16px 0; text-align:center;}
+
+  .wa-btn{width:100%; background:#25D366; color:#08361C; border:none; border-radius:14px; padding:14px; font-size:15px; margin-top:14px; display:flex; align-items:center; justify-content:center; gap:8px;}
+
+  .avatar{width:52px; height:52px; border-radius:50%; background:var(--pink); color:var(--white); display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700;}
+  .profile-row{display:flex; gap:12px; align-items:center;}
+  .stat{background:var(--surface-2); border-radius:12px; padding:12px; text-align:center; flex:1;}
+  .stat b{display:block; font-size:20px; color:var(--pink);}
+  .stat span{font-size:11px; color:var(--text-dim);}
+  .stats-row{display:flex; gap:10px; margin-top:14px;}
+
+  .field{margin-top:14px;}
+  .field label{font-size:12px; color:var(--text-dim); display:block; margin-bottom:6px;}
+  .field input[type=text]{width:100%; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:10px; color:var(--text); font-family:'Manrope';}
+
+  nav{position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--line); display:flex; max-width:420px; margin:0 auto;}
+  nav button{flex:1; background:transparent; border:none; color:var(--text-dim); padding:10px 0 8px; font-size:11px; display:flex; flex-direction:column; align-items:center; gap:3px;}
+  nav button.active{color:var(--pink);}
+  nav svg{width:20px; height:20px;}
+  .toggle{background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:8px 12px; color:var(--text); font-size:13px;}
+  .note{font-size:11px; color:var(--text-dim); margin-top:10px; line-height:1.5;}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <img src="icons/icon-512.png" alt="Sticker Hack">
+  <div class="sub">memes y stickers al toque</div>
+</div>
+
+<div id="app" style="display:none;">
+  <header>
+    <span class="brand-group"><img src="icons/icon-192.png" alt=""><span class="brand">Sticker Hack</span></span>
+    <span id="tabTitle" style="font-size:13px; color:var(--text-dim);"></span>
+  </header>
+
+  <main>
+    <section class="screen" id="screen-editor">
+      <div class="canvas-wrap" id="canvasWrap">
+        <div class="empty-hint" id="emptyHint">Elegí una foto, video o GIF para empezar<br>(de video/GIF se toma el primer cuadro)</div>
+        <canvas id="canvas" width="512" height="512" style="display:none;"></canvas>
+      </div>
+      <div class="toolrow">
+        <label class="filebtn"><input type="file" id="fileInput" accept="image/*,video/*"><span class="toolbtn primary">Elegir archivo</span></label>
+        <button class="toolbtn" id="btnRotate">Rotar</button>
+        <button class="toolbtn" id="btnSquare">Encuadrar 1:1</button>
+        <button class="toolbtn" id="btnReset">Reiniciar</button>
+      </div>
+      <div class="text-tools">
+        <input type="text" id="textInput" placeholder="Texto del meme">
+        <button class="toolbtn gold" id="btnAddText">Agregar</button>
+      </div>
+      <div class="note">Arrastrá el texto tocando y moviendo sobre el lienzo.</div>
+    </section>
+
+    <section class="screen" id="screen-efectos">
+      <div class="canvas-wrap" style="aspect-ratio:auto; height:220px;">
+        <canvas id="canvasFxPreview" width="512" height="512" style="display:none;"></canvas>
+        <div class="empty-hint" id="fxEmptyHint">Primero cargá una imagen en Editor</div>
+      </div>
+      <div class="fx-grid" id="fxGrid">
+        <button data-fx="none">Original</button>
+        <button data-fx="grayscale">Blanco y negro</button>
+        <button data-fx="sepia">Vintage</button>
+        <button data-fx="invert">Invertido</button>
+        <button data-fx="blur">Blur</button>
+        <button data-fx="saturate">Saturado</button>
+        <button data-fx="pixel">Pixelado</button>
+        <button data-fx="glitch">Glitch</button>
+        <button data-fx="contrast">Alto contraste</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-whatsapp">
+      <div class="card">
+        <b>Paquete de stickers</b>
+        <div class="pack-grid" id="packGrid"></div>
+        <div class="pack-empty" id="packEmpty">Todavía no guardaste ningún sticker</div>
+        <div class="toolrow">
+          <button class="toolbtn primary" id="btnSaveSticker">Guardar sticker actual</button>
+        </div>
+        <button class="wa-btn" id="btnShareWA">Agregar a WhatsApp</button>
+        <div class="note">Genera el paquete en formato cuadrado 512x512 listo para WhatsApp Stickers. Si el navegador soporta compartir archivos, se abre directo; si no, se descargan las imágenes.</div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-perfil">
+      <div class="card">
+        <div class="profile-row">
+          <div class="avatar" id="avatarInitials">NR</div>
+          <div>
+            <div id="profileName" style="font-weight:700; font-size:16px;">Nahuel Rodriguez</div>
+            <div style="font-size:12px; color:var(--text-dim);">Perfil de Sticker Hack</div>
+          </div>
+        </div>
+        <div class="stats-row">
+          <div class="stat"><b id="statCount">0</b><span>stickers creados</span></div>
+          <div class="stat"><b id="statFx">0</b><span>efectos usados</span></div>
+        </div>
+        <div class="toolrow">
+          <button class="toolbtn" id="goAjustes">Ir a ajustes</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-ajustes">
+      <div class="card">
+        <div class="field">
+          <label>Nombre de perfil</label>
+          <input type="text" id="nameInput" value="Nahuel Rodriguez">
+        </div>
+        <div class="field">
+          <label>Tema</label>
+          <button class="toggle" id="themeToggle">Cambiar a claro</button>
+        </div>
+        <div class="field">
+          <label>Paquete de stickers</label>
+          <button class="toggle" id="clearPack">Vaciar paquete guardado</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav>
+    <button data-tab="editor" class="active">✎<br>Editor</button>
+    <button data-tab="efectos">✨<br>Efectos</button>
+    <button data-tab="whatsapp">💬<br>WhatsApp</button>
+    <button data-tab="perfil">◍<br>Perfil</button>
+  </nav>
+</div>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+
+setTimeout(() => {
+  document.getElementById('splash').style.opacity = '0';
+  setTimeout(() => { document.getElementById('splash').style.display='none'; document.getElementById('app').style.display='block'; }, 400);
+}, 1200);
+
+const state = { name: 'Nahuel Rodriguez', theme: 'dark', stickerCount: 0, fxCount: 0, pack: [], currentFx: 'none', baseImage: null, texts: [] };
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const fxCanvas = document.getElementById('canvasFxPreview');
+const fxCtx = fxCanvas.getContext('2d');
+
+function drawBase(targetCtx, w, h) {
+  targetCtx.clearRect(0,0,w,h);
+  if (!state.baseImage) return;
+  targetCtx.filter = 'none';
+  const img = state.baseImage;
+  const scale = Math.max(w/img.width, h/img.height);
+  const dw = img.width*scale, dh = img.height*scale;
+  targetCtx.drawImage(img, (w-dw)/2, (h-dh)/2, dw, dh);
+}
+
+function applyFilter(name) {
+  const map = {
+    none:'none', grayscale:'grayscale(1)', sepia:'sepia(0.9)', invert:'invert(1)',
+    blur:'blur(4px)', saturate:'saturate(2.5)', contrast:'contrast(1.8) saturate(1.3)'
+  };
+  return map[name] || 'none';
+}
+
+function renderCanvas() {
+  const w = canvas.width, h = canvas.height;
+  drawBase(ctx, w, h);
+  if (state.currentFx === 'pixel' && state.baseImage) {
+    const size = 16;
+    ctx.drawImage(canvas, 0,0,w,h, 0,0, size, size);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(canvas, 0,0,size,size, 0,0, w, h);
+    ctx.imageSmoothingEnabled = true;
+  } else if (state.currentFx === 'glitch' && state.baseImage) {
+    ctx.clearRect(0,0,w,h);
+    ctx.globalCompositeOperation = 'lighten';
+    ctx.save(); ctx.translate(-6,0); drawBase(ctx,w,h); ctx.restore();
+    ctx.save(); ctx.translate(6,4); drawBase(ctx,w,h); ctx.restore();
+    ctx.save(); ctx.translate(0,-4); drawBase(ctx,w,h); ctx.restore();
+    ctx.globalCompositeOperation = 'source-over';
+  } else if (state.baseImage) {
+    ctx.filter = applyFilter(state.currentFx);
+    drawBase(ctx, w, h);
+    ctx.filter = 'none';
+  }
+  state.texts.forEach(t => {
+    ctx.font = `800 ${t.size}px 'Baloo 2', sans-serif`;
+    ctx.fillStyle = t.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 4;
+    ctx.textAlign = 'center';
+    ctx.strokeText(t.value, t.x, t.y);
+    ctx.fillText(t.value, t.x, t.y);
+  });
+}
+
+function syncFxPreview() {
+  fxCanvas.width = canvas.width; fxCanvas.height = canvas.height;
+  fxCtx.clearRect(0,0,fxCanvas.width, fxCanvas.height);
+  fxCtx.drawImage(canvas, 0, 0);
+}
+
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const isVideo = file.type.startsWith('video');
+  const url = URL.createObjectURL(file);
+  if (isVideo) {
+    const video = document.createElement('video');
+    video.src = url; video.muted = true; video.playsInline = true;
+    video.addEventListener('loadeddata', () => {
+      const img = new Image();
+      const tmp = document.createElement('canvas');
+      tmp.width = video.videoWidth; tmp.height = video.videoHeight;
+      tmp.getContext('2d').drawImage(video, 0, 0);
+      img.onload = () => { state.baseImage = img; finishLoad(); };
+      img.src = tmp.toDataURL();
+    });
+  } else {
+    const img = new Image();
+    img.onload = () => { state.baseImage = img; finishLoad(); };
+    img.src = url;
+  }
+});
+
+function finishLoad() {
+  document.getElementById('emptyHint').style.display = 'none';
+  canvas.style.display = 'block';
+  state.texts = []; state.currentFx = 'none';
+  renderCanvas();
+  document.getElementById('fxEmptyHint').style.display = 'none';
+  fxCanvas.style.display = 'block';
+  syncFxPreview();
+}
+
+document.getElementById('btnAddText').addEventListener('click', () => {
+  const val = document.getElementById('textInput').value.trim();
+  if (!val) return;
+  state.texts.push({ value: val, x: canvas.width/2, y: canvas.height/2 + state.texts.length*40, size: 42, color: '#FFFFFF' });
+  document.getElementById('textInput').value = '';
+  renderCanvas(); syncFxPreview();
+});
+
+let dragging = null;
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width/rect.width, scaleY = canvas.height/rect.height;
+  const x = (e.clientX-rect.left)*scaleX, y = (e.clientY-rect.top)*scaleY;
+  dragging = state.texts.slice().reverse().find(t => Math.abs(t.x-x)<80 && Math.abs(t.y-y)<40) || null;
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!dragging) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width/rect.width, scaleY = canvas.height/rect.height;
+  dragging.x = (e.clientX-rect.left)*scaleX; dragging.y = (e.clientY-rect.top)*scaleY;
+  renderCanvas(); syncFxPreview();
+});
+window.addEventListener('pointerup', () => dragging = null);
+
+document.getElementById('btnRotate').addEventListener('click', () => {
+  if (!state.baseImage) return;
+  const tmp = document.createElement('canvas');
+  tmp.width = state.baseImage.height; tmp.height = state.baseImage.width;
+  const tctx = tmp.getContext('2d');
+  tctx.translate(tmp.width/2, tmp.height/2); tctx.rotate(Math.PI/2);
+  tctx.drawImage(state.baseImage, -state.baseImage.width/2, -state.baseImage.height/2);
+  const img = new Image();
+  img.onload = () => { state.baseImage = img; renderCanvas(); syncFxPreview(); };
+  img.src = tmp.toDataURL();
+});
+document.getElementById('btnSquare').addEventListener('click', () => { renderCanvas(); syncFxPreview(); });
+document.getElementById('btnReset').addEventListener('click', () => {
+  state.baseImage = null; state.texts = []; state.currentFx = 'none';
+  canvas.style.display='none'; document.getElementById('emptyHint').style.display='block';
+  fxCanvas.style.display='none'; document.getElementById('fxEmptyHint').style.display='block';
+});
+
+document.querySelectorAll('#fxGrid button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (!state.baseImage) return;
+    document.querySelectorAll('#fxGrid button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    state.currentFx = btn.dataset.fx;
+    state.fxCount++;
+    document.getElementById('statFx').textContent = state.fxCount;
+    renderCanvas(); syncFxPreview();
+  });
+});
+
+function renderPack() {
+  const grid = document.getElementById('packGrid');
+  grid.innerHTML = '';
+  document.getElementById('packEmpty').style.display = state.pack.length ? 'none' : 'block';
+  state.pack.forEach(src => {
+    const img = document.createElement('img');
+    img.src = src; grid.appendChild(img);
+  });
+}
+
+document.getElementById('btnSaveSticker').addEventListener('click', () => {
+  if (!state.baseImage) return;
+  const out = document.createElement('canvas');
+  out.width = 512; out.height = 512;
+  out.getContext('2d').drawImage(canvas, 0, 0, 512, 512);
+  state.pack.push(out.toDataURL('image/webp', 0.92));
+  state.stickerCount++;
+  document.getElementById('statCount').textContent = state.stickerCount;
+  renderPack();
+});
+
+document.getElementById('clearPack').addEventListener('click', () => {
+  state.pack = []; renderPack();
+});
+
+document.getElementById('btnShareWA').addEventListener('click', async () => {
+  if (!state.pack.length) return;
+  try {
+    const blobs = await Promise.all(state.pack.map(src => fetch(src).then(r=>r.blob())));
+    const files = blobs.map((b,i) => new File([b], `sticker_${i+1}.webp`, { type: 'image/webp' }));
+    if (navigator.canShare && navigator.canShare({ files })) {
+      await navigator.share({ files, title: 'Sticker Hack', text: 'Mi paquete de stickers' });
+      return;
+    }
+  } catch(e) {}
+  state.pack.forEach((src, i) => {
+    const a = document.createElement('a');
+    a.href = src; a.download = `sticker_hack_${i+1}.webp`; a.click();
+  });
+});
+
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('screen-'+btn.dataset.tab).classList.add('active');
+    const titles = { editor:'Editor', efectos:'Efectos', whatsapp:'Exportar', perfil:'Perfil' };
+    document.getElementById('tabTitle').textContent = titles[btn.dataset.tab] || '';
+    if (btn.dataset.tab === 'efectos') syncFxPreview();
+  });
+});
+document.getElementById('screen-editor').classList.add('active');
+
+document.getElementById('goAjustes').addEventListener('click', () => {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-ajustes').classList.add('active');
+});
+
+document.getElementById('nameInput').addEventListener('input', (e) => {
+  state.name = e.target.value || 'Sin nombre';
+  document.getElementById('profileName').textContent = state.name;
+  const initials = state.name.trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('avatarInitials').textContent = initials || '?';
+});
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+  state.theme = state.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', state.theme === 'light' ? 'light' : '');
+  document.getElementById('themeToggle').textContent = state.theme === 'dark' ? 'Cambiar a claro' : 'Cambiar a oscuro';
+});
+</script>
+</body>
+</html>
